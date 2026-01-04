@@ -52,9 +52,19 @@ Sistem penjadwalan cerdas berbasis kendala yang menghasilkan jadwal mata kuliah 
 ## Mulai Cepat
 
 ### 1. Instal Dependensi
+
+**Jika pip tidak ditemukan:**
 ```bash
-pip install -r requirements.txt
+install.bat
 ```
+
+**Atau instal manual:**
+```bash
+python -m pip install Flask==2.3.3
+python -m pip install Werkzeug==2.3.7
+```
+
+*Lihat `INSTALL_GUIDE.md` untuk troubleshooting lengkap*
 
 ### 2. Jalankan Aplikasi Web
 ```bash
