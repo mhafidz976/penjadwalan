@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Course Scheduling System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .card-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+        }
+        .schedule-grid {
+            display: grid;
+            grid-template-columns: 80px repeat(5, 1fr);
+            gap: 1px;
+            background: #dee2e6;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .schedule-cell {
+            background: white;
+            padding: 8px;
+            min-height: 60px;
+            font-size: 0.85rem;
+        }
+        .schedule-header {
+            background: #f8f9fa;
+            font-weight: bold;
+            text-align: center;
+            padding: 12px 8px;
+        }
+        .time-header {
+            background: #f8f9fa;
+            font-weight: bold;
+            text-align: center;
+            padding: 12px 8px;
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+        }
+        .class-block {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            border-radius: 4px;
+            padding: 4px;
+            margin: 2px 0;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .class-block:hover {
+            transform: scale(1.02);
+        }
+        .quality-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 4px 0;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+        .progress {
+            height: 8px;
+        }
+        .loading {
+            display: none;
+        }
+        .spinner-border {
+            width: 1rem;
+            height: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-calendar-alt me-2"></i>
+                AI Course Scheduling System
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="#setup">Setup</a>
+                <a class="nav-link" href="#schedule">Schedule</a>
+                <a class="nav-link" href="#analysis">Analysis</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Status Alert -->
+        <div id="statusAlert" class="alert" style="display: none;"></div>
+
+        <!-- Setup Section -->
+        <div id="setup" class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-cog me-2"></i>
+                            System Setup
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <i class="fas fa-book fa-2x text-primary mb-2"></i>
+                                        <h6>Courses</h6>
+                                        <span id="courseCount" class="badge bg-primary">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <i class="fas fa-flask fa-2x text-success mb-2"></i>
+                                        <h6>Laboratories</h6>
+                                        <span id="labCount" class="badge bg-success">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <i class="fas fa-chalkboard-teacher fa-2x text-warning mb-2"></i>
+                                        <h6>Lecturers</h6>
+                                        <span id="lecturerCount" class="badge bg-warning">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-light">
+                                    <div class="card-body">
+                                        <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                        <h6>Time Slots</h6>
+                                        <span id="timeSlotCount" class="badge bg-info">0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-3">
+                            <button id="setupBtn" class="btn btn-primary">
+                                <i class="fas fa-play me-2"></i>
+                                Initialize System Data
+                            </button>
+                            <span class="loading ms-2">
+                                <span class="spinner-border"></span>
+                                Setting up...
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Generation Section -->
+        <div id="schedule" class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-magic me-2"></i>
+                            Schedule Generation
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <div class="mb-3">
+                                    <label for="maxSolutions" class="form-label">Maximum Solutions to Generate</label>
+                                    <input type="number" class="form-control" id="maxSolutions" value="5" min="1" max="20">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button id="generateBtn" class="btn btn-success w-100" disabled>
+                                    <i class="fas fa-robot me-2"></i>
+                                    Generate Schedule
+                                </button>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <span class="loading ms-2">
+                                <span class="spinner-border"></span>
+                                AI is working...
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Schedule Display Section -->
+        <div id="scheduleDisplay" class="row mb-4" style="display: none;">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-calendar-week me-2"></i>
+                            Generated Schedule
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="scheduleGrid" class="schedule-grid">
+                            <!-- Schedule grid will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quality Analysis Section -->
+        <div id="analysis" class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-chart-line me-2"></i>
+                            Quality Analysis
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="qualityMetrics">
+                            <!-- Quality metrics will be populated here -->
+                        </div>
+                        <div class="text-center mt-3">
+                            <button id="analyzeBtn" class="btn btn-info" disabled>
+                                <i class="fas fa-search me-2"></i>
+                                Analyze Quality
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-check-circle me-2"></i>
+                            Constraint Validation
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="validationResults">
+                            <!-- Validation results will be populated here -->
+                        </div>
+                        <div class="text-center mt-3">
+                            <button id="validateBtn" class="btn btn-warning" disabled>
+                                <i class="fas fa-shield-alt me-2"></i>
+                                Validate Constraints
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Section -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">
+                            <i class="fas fa-download me-2"></i>
+                            Export Options
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <button id="exportBtn" class="btn btn-primary w-100" disabled>
+                                    <i class="fas fa-file-export me-2"></i>
+                                    Export Schedule (JSON)
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <button id="viewDataBtn" class="btn btn-secondary w-100" disabled>
+                                    <i class="fas fa-database me-2"></i>
+                                    View Data Overview
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Overview Modal -->
+    <div class="modal fade" id="dataModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Data Overview</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="dataOverview">
+                        <!-- Data overview will be populated here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="static/app.js"></script>
+</body>
+</html>
